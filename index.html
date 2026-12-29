@@ -946,7 +946,8 @@
           state.notifEnabled = true;
           safeSet("eom_msg_notif", "1");
           playNotifSound();
-          showToast("Notif browser aktif!");
+          fireBrowserNotif("eomessage", "Notifikasi aktif! Pesan baru bakal muncul di sini.", "test");
+          showToast("Notif HP aktif!");
         } else {
           showToast("Izin notif belum diaktifkan");
         }
@@ -2262,6 +2263,12 @@
         if (ok) { state.user = null; state.view = "auth"; showToast("Terhubung ke Supabase baru!"); }
         else showToast("URL/Key Supabase tidak valid");
         render();
+      });
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
       });
     }
 
