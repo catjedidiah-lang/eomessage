@@ -902,6 +902,63 @@
       document.title = state.unreadCount > 0 ? `(${state.unreadCount}) eomessage` : "eomessage";
     }
 
+    const VAPID_PUBLIC_KEY = "BJyQvC6oqfvJ0oFRCl-4Pae3iZJi56rbciZ7b8ws9dyMs01FqyLYmGCg37-rfxC5uyBRGbsKq3sICkpgdOMO_gw";
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    async function syncPushSubscription() {
+      try {
+        if (!state.supabase || !state.sessionToken || !state.user || state.demoMode) return false;
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+        if (!state.notifEnabled) return false;
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+        }
+        const json = sub.toJSON ? sub.toJSON() : {};
+        const endpoint = sub.endpoint || json.endpoint || "";
+        const p256dh = (json.keys && json.keys.p256dh) || "";
+        const auth = (json.keys && json.keys.auth) || "";
+        if (endpoint && p256dh && auth) {
+          await rpc("eo_save_push_sub", {
+            p_token: state.sessionToken,
+            p_endpoint: endpoint,
+            p_p256dh: p256dh,
+            p_auth: auth,
+          });
+          return true;
+        }
+      } catch (e) {
+        console.warn("Push sync skipped:", e);
+      }
+      return false;
+    }
+
+    async function removePushSubscription() {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) return;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && state.supabase && state.sessionToken && !state.demoMode) {
+          await rpc("eo_remove_push_sub", { p_token: state.sessionToken, p_endpoint: sub.endpoint }).catch(() => {});
+        }
+      } catch {}
+    }
+
     function fireBrowserNotif(title, body, roomId) {
       if (!state.notifEnabled) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -932,7 +989,13 @@
       if (Notification.permission === "granted") {
         state.notifEnabled = !state.notifEnabled;
         safeSet("eom_msg_notif", state.notifEnabled ? "1" : "0");
-        showToast(state.notifEnabled ? "Notif browser & suara aktif!" : "Notif dimatikan");
+        if (state.notifEnabled) {
+          const ok = await syncPushSubscription();
+          showToast(ok ? "Push notif HP aktif!" : "Notif browser & suara aktif!");
+        } else {
+          await removePushSubscription();
+          showToast("Notif dimatikan");
+        }
         render();
         return;
       }
@@ -946,8 +1009,9 @@
           state.notifEnabled = true;
           safeSet("eom_msg_notif", "1");
           playNotifSound();
+          const ok = await syncPushSubscription();
           fireBrowserNotif("eomessage", "Notifikasi aktif! Pesan baru bakal muncul di sini.", "test");
-          showToast("Notif HP aktif!");
+          showToast(ok ? "Push notif HP aktif!" : "Notif aktif! (Jalankan SQL & Edge Function untuk notif saat tutup browser)");
         } else {
           showToast("Izin notif belum diaktifkan");
         }
@@ -2281,6 +2345,7 @@
             state.user = me;
             state.view = "inbox";
             await refreshInbox();
+            syncPushSubscription().catch(() => {});
             const hu = parseHashUsn();
             if (hu) await loadHashProfile(hu);
             return;
