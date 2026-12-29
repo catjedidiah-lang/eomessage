@@ -611,6 +611,18 @@
 
     function safeGet(k, d = "") { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }
     function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+    function setCookie(name, val, days = 365) {
+      try {
+        const exp = new Date(Date.now() + days * 86400000).toUTCString();
+        document.cookie = `${name}=${encodeURIComponent(val)}; expires=${exp}; path=/; SameSite=Lax`;
+      } catch {}
+    }
+    function saveSessionToken(tok) {
+      state.sessionToken = tok || "";
+      safeSet("eom_msg_token", state.sessionToken);
+      if (state.sessionToken) setCookie("eom_msg_token", state.sessionToken, 365);
+      else setCookie("eom_msg_token", "", -1);
+    }
 
     const DEFAULT_SB_URL = "https://jshkkfabmfhcmjbiuwdf.supabase.co";
     const DEFAULT_SB_KEY = "sb_publishable_t2zXt4ep6ix_IjL1Suf3vg_Dtv-_YGB";
@@ -621,10 +633,11 @@
       supabase: null,
       demoMode: false,
       unreadCount: 0,
+      unreadByRoom: (() => { try { return JSON.parse(safeGet("eom_msg_unread", "{}")); } catch { return {}; } })(),
       inboxChannel: null,
       notifEnabled: safeGet("eom_msg_notif", "1") !== "0",
 
-      sessionToken: safeGet("eom_msg_token", ""),
+      sessionToken: safeGet("eom_msg_token", "") || (typeof document !== "undefined" && (document.cookie.match(/(?:^|; )eom_msg_token=([^;]*)/) || [])[1] ? decodeURIComponent(document.cookie.match(/(?:^|; )eom_msg_token=([^;]*)/)[1]) : ""),
       user: null,
       view: "auth", // auth | inbox | mutuals | profile | chat
       inboxFilter: "all", // all | mutual
@@ -920,6 +933,20 @@
       state.inboxChannel = null;
     }
 
+    function saveUnreadMap() {
+      safeSet("eom_msg_unread", JSON.stringify(state.unreadByRoom || {}));
+      state.unreadCount = Object.values(state.unreadByRoom || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      updateDocTitle();
+    }
+
+    function clearRoomUnread(roomId) {
+      if (!roomId) return;
+      if (state.unreadByRoom[roomId]) {
+        delete state.unreadByRoom[roomId];
+        saveUnreadMap();
+      }
+    }
+
     function subscribeInboxNotifications() {
       if (!state.supabase || !state.user || state.demoMode) return;
       if (state.inboxChannel) return;
@@ -927,29 +954,51 @@
         .channel(`eomsg-inbox-${state.user.id}`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "dm_messages" }, async (payload) => {
           const m = payload.new;
-          if (!m || m.sender_id === state.user.id) return;
-          if (state.mutedIds.includes(m.sender_id)) return;
+          if (!m) return;
+          const preview = m.msg_type === "image" ? "📷 Foto" : String(m.content || "").slice(0, 80);
+
+          const idx = state.inboxList.findIndex((x) => x.room_id === m.room_id);
+          if (idx !== -1) {
+            const updatedRow = { ...state.inboxList[idx], last_message: preview, last_at: m.created_at || new Date().toISOString() };
+            state.inboxList.splice(idx, 1);
+            state.inboxList.unshift(updatedRow);
+          }
+
+          if (m.sender_id === state.user.id) {
+            if (state.view === "inbox") render();
+            return;
+          }
+
           const inSameRoom = state.view === "chat" && state.activeRoomId === m.room_id && !document.hidden;
           if (inSameRoom) return;
+
+          state.unreadByRoom[m.room_id] = (Number(state.unreadByRoom[m.room_id]) || 0) + 1;
+          saveUnreadMap();
+
           const senderRow = state.inboxList.find((x) => x.room_id === m.room_id);
           const senderName = senderRow?.partner?.display_name || senderRow?.partner?.usn || "Pesan baru";
-          const preview = m.msg_type === "image" ? "📷 Mengirim foto" : String(m.content || "").slice(0, 80);
-          state.unreadCount += 1;
-          updateDocTitle();
-          playNotifSound();
-          fireBrowserNotif(senderName, preview, m.room_id);
-          if (!document.hidden && state.view !== "chat") {
-            showToast(`${senderName}: ${preview}`);
-            refreshInbox();
+
+          if (!state.mutedIds.includes(m.sender_id)) {
+            playNotifSound();
+            fireBrowserNotif(senderName, preview, m.room_id);
+            if (!document.hidden && state.view !== "chat") {
+              showToast(`${senderName}: ${preview}`);
+            }
+          }
+
+          if (idx === -1) {
+            await refreshInbox();
+          } else if (state.view === "inbox" || state.view === "mutuals") {
+            render();
           }
         })
         .subscribe();
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && state.view === "chat") {
-        state.unreadCount = 0;
-        updateDocTitle();
+      if (!document.hidden) {
+        if (state.view === "chat" && state.activeRoomId) clearRoomUnread(state.activeRoomId);
+        else if (state.user && !state.demoMode) refreshInbox();
       }
     });
 
@@ -1008,8 +1057,7 @@
         render();
       } catch (err) {
         if (/unauthorized|expired/i.test(err.message)) {
-          safeSet("eom_msg_token", "");
-          state.sessionToken = "";
+          saveSessionToken("");
           state.user = null;
           state.view = "auth";
           showToast("Sesi berakhir, silakan masuk lagi");
@@ -1067,8 +1115,7 @@
         const res = await rpc("eo_open_room", { p_token: state.sessionToken, p_partner_id: partner.id });
         state.activeRoomId = res.room_id;
         state.activePartner = res.partner || partner;
-        state.unreadCount = 0;
-        updateDocTitle();
+        clearRoomUnread(res.room_id);
         const msgs = await rpc("eo_get_messages", { p_token: state.sessionToken, p_room_id: res.room_id });
         state.messages = Array.isArray(msgs) ? msgs : [];
         state.view = "chat";
@@ -1518,7 +1565,7 @@
     function renderBottomNav() {
       return `
         <nav class="bnav">
-          <button type="button" data-nav="inbox" class="bnav-btn ${state.view === "inbox" ? "on" : ""}">${iconSvg("chat", 16)} chats</button>
+          <button type="button" data-nav="inbox" class="bnav-btn ${state.view === "inbox" ? "on" : ""}">${iconSvg("chat", 16)} chats${state.unreadCount > 0 ? ` <span style="background:#E85A71;color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center">${state.unreadCount > 99 ? "99+" : state.unreadCount}</span>` : ""}</button>
           <button type="button" data-nav="mutuals" class="bnav-btn ${state.view === "mutuals" ? "on" : ""}">${iconSvg("userPlus", 16)} mutual</button>
           <button type="button" data-nav="myprofile" class="bnav-btn ${state.view === "profile" && state.profileTarget?.id === state.user?.id ? "on" : ""}">${iconSvg("user", 16)} profil</button>
         </nav>
@@ -1577,14 +1624,18 @@
                 ? `<div class="card" style="padding:24px 16px;text-align:center;color:var(--text-muted);font-weight:700;font-size:13px">belum ada obrolan. coba cari @usn di atas buat mulai chat~</div>`
                 : items.map((row) => {
                     const p = row.partner;
-                    return `<div class="card" style="padding:11px 12px;display:flex;align-items:center;gap:11px">
+                    const uc = Number(state.unreadByRoom[row.room_id]) || 0;
+                    return `<div class="card" style="padding:11px 12px;display:flex;align-items:center;gap:11px;${uc > 0 ? "box-shadow:0 8px 22px rgba(232,90,113,0.18), inset 0 0 0 1.5px #F5C8D7" : ""}">
                       <button type="button" data-openprof="${esc(p.id)}" data-src="inbox" style="width:50px;height:50px;border-radius:50%;overflow:hidden;border:0;padding:0;flex:none;box-shadow:0 3px 8px rgba(0,0,0,0.08)">${renderAvatarInner(p, 50)}</button>
                       <button type="button" data-openchat="${esc(p.id)}" data-src="inbox" style="border:0;background:transparent;padding:0;text-align:left;flex:1;min-width:0">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                           <span style="font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.display_name || p.usn)}</span>
-                          <span style="font-size:11px;font-weight:800;color:var(--text-muted);flex:none">${row.last_at ? fmtTime(row.last_at) : ""}</span>
+                          <span style="font-size:11px;font-weight:800;color:${uc > 0 ? "#D64560" : "var(--text-muted)"};flex:none">${row.last_at ? fmtTime(row.last_at) : ""}</span>
                         </div>
-                        <div style="font-size:12px;font-weight:700;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">${esc(row.last_message || "@" + p.usn)}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px">
+                          <div style="font-size:12px;font-weight:${uc > 0 ? "800" : "700"};color:${uc > 0 ? "var(--text-main)" : "var(--text-muted)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(row.last_message || "@" + p.usn)}</div>
+                          ${uc > 0 ? `<span style="flex:none;background:#E85A71;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(232,90,113,0.4)">${uc > 99 ? "99+" : uc}</span>` : ""}
+                        </div>
                       </button>
                     </div>`;
                   }).join("")}
@@ -1906,8 +1957,7 @@
           try {
             const fn = state.authMode === "register" ? "eo_register" : "eo_login";
             const res = await rpc(fn, { p_usn: u, p_pin: p });
-            safeSet("eom_msg_token", res.session_token);
-            state.sessionToken = res.session_token;
+            saveSessionToken(res.session_token);
             state.user = res.user;
             state.view = "inbox";
             await refreshInbox();
@@ -1978,10 +2028,9 @@
       if (actLogout) actLogout.addEventListener("click", () => {
         stopRoomChannel();
         stopInboxChannel();
-        state.unreadCount = 0;
-        updateDocTitle();
-        safeSet("eom_msg_token", "");
-        state.sessionToken = "";
+        state.unreadByRoom = {};
+        saveUnreadMap();
+        saveSessionToken("");
         state.user = null;
         state.view = "auth";
         render();
@@ -2150,11 +2199,13 @@
             if (hu) await loadHashProfile(hu);
             return;
           }
-        } catch {
-          safeSet("eom_msg_token", "");
-          state.sessionToken = "";
+        } catch (err) {
+          if (/unauthorized|sesi habis|expired/i.test(String(err?.message || ""))) {
+            saveSessionToken("");
+          }
         }
       }
+      state.unreadCount = Object.values(state.unreadByRoom || {}).reduce((a, b) => a + (Number(b) || 0), 0);
       updateDocTitle();
       const hashUsn = parseHashUsn();
       if (hashUsn) {
