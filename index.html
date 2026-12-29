@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>eomessage</title>
+  <title>index</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Gaegu:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -1351,10 +1351,10 @@
               ${state.authError ? `<div style="background:#FDE7ED;color:#B83B5E;padding:9px 12px;border-radius:14px;font-size:12px;font-weight:800">${esc(state.authError)}</div>` : ""}
               <button type="submit" class="btn pk" ${state.authBusy ? "disabled" : ""} style="height:48px;font-size:16px;margin-top:4px;box-shadow:0 5px 12px rgba(245,200,215,0.75)">${state.authBusy ? "memproses..." : (state.authMode === "login" ? "masuk sekarang" : "daftar akun baru")}</button>
             </form>
-            <div style="display:flex;justify-content:center;gap:10px;margin-top:14px">
+            ${state.demoMode ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:14px">
               <button type="button" id="btn-demo-enter" class="pill-chip on">coba demo preview</button>
               <button type="button" id="btn-open-setup" class="pill-chip">setup supabase</button>
-            </div>
+            </div>` : ""}
           </div>
         </div>
       `;
@@ -1512,7 +1512,9 @@
                 <button type="button" id="act-edit-pf" class="pf-act-btn">${iconSvg("edit", 19)}<span>edit</span></button>
                 <button type="button" data-nav="inbox" class="pf-act-btn">${iconSvg("search", 19)}<span>cari @</span></button>
                 <button type="button" id="act-copy-link" data-link="${esc(profileLink)}" class="pf-act-btn">${iconSvg("qr", 19)}<span>salin @</span></button>
-                <button type="button" id="act-open-setup" class="pf-act-btn">${iconSvg("gear", 19)}<span>setup</span></button>
+                ${state.demoMode
+                  ? `<button type="button" id="act-open-setup" class="pf-act-btn">${iconSvg("gear", 19)}<span>setup</span></button>`
+                  : `<button type="button" id="act-pf-notif" class="pf-act-btn ${state.notifEnabled && (typeof Notification === "undefined" || Notification.permission === "granted") ? "active" : ""}">${iconSvg(state.notifEnabled ? "bell" : "bellOff", 19)}<span>${state.notifEnabled ? "notif" : "mute"}</span></button>`}
                 <button type="button" id="act-logout" class="pf-act-btn">${iconSvg("logout", 19)}<span>keluar</span></button>
               ` : `
                 <button type="button" id="act-pf-chat" class="pf-act-btn">${iconSvg("chat", 19)}<span>chat</span></button>
@@ -1803,6 +1805,8 @@
       if (pfEditTop) pfEditTop.addEventListener("click", openEditProfile);
       const actEditPf = document.getElementById("act-edit-pf");
       if (actEditPf) actEditPf.addEventListener("click", openEditProfile);
+      const actPfNotif = document.getElementById("act-pf-notif");
+      if (actPfNotif) actPfNotif.addEventListener("click", requestNotifPermission);
       const actOpenSetup = document.getElementById("act-open-setup");
       if (actOpenSetup) actOpenSetup.addEventListener("click", () => { state.setupModal = true; render(); });
       const actLogout = document.getElementById("act-logout");
@@ -1979,6 +1983,7 @@
           state.sessionToken = "";
         }
       }
+      updateDocTitle();
       render();
     })();
   </script>
