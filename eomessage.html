@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>eomessage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Gaegu:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #B9DDF4;
+      --hd-top: #FBE8A0;
+      --hd-bot: #FFF3C4;
+      --ft-top: #FFF3C4;
+      --ft-bot: #F8E7A2;
+      --text-main: #35404A;
+      --text-muted: #5A6772;
+      --gr-top: #EAF7E3;
+      --gr-bot: #CDE7D5;
+      --pk-top: #FDE9EF;
+      --pk-bot: #F5C8D7;
+      --by-top: #FFF6C4;
+      --by-bot: #F8E7A2;
+      --online-dot: #7FC79A;
+      --font-display: 'Baloo 2', 'Nunito', sans-serif;
+      --font-hand: 'Gaegu', 'Nunito', cursive;
+      --font-body: 'Nunito', system-ui, sans-serif;
+      --frame-w: 420px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #DFEEF9;
+      font-family: var(--font-body);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .app-viewport {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: radial-gradient(circle at top, #EAF5FD 0%, #D2E8F8 100%);
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: var(--frame-w);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-color);
+      box-shadow: 0 20px 50px rgba(53, 64, 74, 0.16);
+    }
+
+    @media (max-width: 460px) {
+      .app-frame { max-width: 100%; box-shadow: none; }
+    }
+
+    .d { font-family: var(--font-display); }
+    .g { font-family: var(--font-hand); }
+
+    .hd {
+      flex: none;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      background: linear-gradient(var(--hd-top), var(--hd-bot));
+      box-shadow: 0 4px 14px rgba(248, 231, 162, 0.72);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 800;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      border: 0;
+      color: var(--text-main);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .gr { background: linear-gradient(var(--gr-top), var(--gr-bot)); }
+    .pk { background: linear-gradient(var(--pk-top), var(--pk-bot)); }
+    .by { background: linear-gradient(var(--by-top), var(--by-bot)); }
+    .sh { box-shadow: 0 8px 20px rgba(53, 64, 74, 0.14); }
+
+    .ic {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #fff;
+      border: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      box-shadow: 0 3px 8px rgba(53, 64, 74, 0.14);
+    }
+
+    .fld {
+      width: 100%;
+      border: 0;
+      outline: none;
+      border-radius: 18px;
+      padding: 12px 15px;
+      background: #EEF6FC;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: inset 0 2px 4px rgba(53, 64, 74, 0.06);
+    }
+    .fld:focus { box-shadow: 0 0 0 3px #FBE8A0, inset 0 2px 4px rgba(53, 64, 74, 0.04); }
+
+    .lb {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 26px;
+      box-shadow: 0 8px 22px rgba(53, 64, 74, 0.12);
+    }
+
+    /* Profile Telegram-style gradient header */
+    .pf-hero {
+      position: relative;
+      padding: 16px 16px 20px;
+      color: #fff;
+      text-align: center;
+      overflow: hidden;
+    }
+    .pf-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.22), transparent 45%),
+                  radial-gradient(circle at 80% 10%, rgba(255,255,255,0.16), transparent 40%);
+      pointer-events: none;
+    }
+    .pf-top-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .pf-glass-ic {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.38);
+      background: rgba(255,255,255,0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .pf-avatar-wrap {
+      position: relative;
+      z-index: 2;
+      width: 102px;
+      height: 102px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      border: 4px solid rgba(255,255,255,0.92);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.18);
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pf-name {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-display);
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.16);
+      word-break: break-word;
+    }
+    .pf-status {
+      position: relative;
+      z-index: 2;
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.92;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.14);
+    }
+    .pf-actions {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-top: 16px;
+    }
+    .pf-act-btn {
+      border: 1px solid rgba(255,255,255,0.32);
+      background: rgba(255,255,255,0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 9px 4px 8px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .pf-act-btn:active { transform: scale(0.95); }
+    .pf-act-btn.active {
+      background: rgba(255,255,255,0.92);
+      color: #35404A;
+    }
+    .pf-music-strip {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      background: rgba(0,0,0,0.14);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pf-info-card {
+      margin: 14px 12px 24px;
+      background: #fff;
+      border-radius: 26px;
+      box-shadow: 0 10px 24px rgba(53, 64, 74, 0.12);
+      overflow: hidden;
+    }
+    .pf-row {
+      padding: 13px 16px;
+      border-bottom: 1px solid #EEF3F7;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pf-row:last-child { border-bottom: 0; }
+    .pf-row-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #6B7782;
+      margin-bottom: 3px;
+    }
+    .pf-row-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .pf-loc-badge {
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #D8F0DC, #B9E1F7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.7);
+    }
+
+    /* Bottom nav */
+    .bnav {
+      flex: none;
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px 14px 12px;
+      background: linear-gradient(var(--ft-top), var(--ft-bot));
+      box-shadow: 0 -4px 14px rgba(248, 231, 162, 0.72);
+    }
+    .bnav-btn {
+      border: 0;
+      border-radius: 999px;
+      height: 40px;
+      background: rgba(255,255,255,0.65);
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .bnav-btn.on {
+      background: #fff;
+      color: var(--text-main);
+      box-shadow: 0 3px 10px rgba(53, 64, 74, 0.14);
+    }
+
+    /* Chat bubbles (EOMNYMOUS style) */
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bub-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+    }
+    .bub-wrap.me { align-self: flex-end; align-items: flex-end; }
+    .bub-wrap.them { align-self: flex-start; align-items: flex-start; }
+    .bub {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.42;
+      word-break: break-word;
+      white-space: pre-wrap;
+      box-shadow: 0 3px 10px rgba(53, 64, 74, 0.08);
+    }
+    .bub.me {
+      background: linear-gradient(var(--gr-top), var(--gr-bot));
+      border-bottom-right-radius: 6px;
+      color: var(--text-main);
+    }
+    .bub.them {
+      background: #fff;
+      border-bottom-left-radius: 6px;
+      color: var(--text-main);
+    }
+    .bub-time {
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #4A5A67;
+      opacity: 0.78;
+      padding: 0 4px;
+    }
+    .chat-compose {
+      flex: none;
+      padding: 10px 12px 12px;
+      background: linear-gradient(var(--ft-top), var(--ft-bot));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: sticky;
+      bottom: 0;
+      box-shadow: 0 -4px 14px rgba(248, 231, 162, 0.65);
+    }
+
+    /* Modals & Toast */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(53, 64, 74, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 390px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+    }
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #35404A;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pill-chip {
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255,255,255,0.68);
+      color: var(--text-muted);
+    }
+    .pill-chip.on {
+      background: #35404A;
+      color: #fff;
+    }
+    .hex-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .hex-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #EEF6FC;
+      border-radius: 16px;
+      padding: 6px 10px;
+    }
+    .hex-box input[type="color"] {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .hex-box input[type="text"] {
+      width: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .preset-tile {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      border: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 3px 8px rgba(53,64,74,0.1);
+    }
+    .apple-emoji {
+      width: 1.2em;
+      height: 1.2em;
+      vertical-align: -0.22em;
+      display: inline-block;
+      margin: 0 0.04em;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .preset-tile.sel {
+      box-shadow: 0 0 0 3px #35404A;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-viewport">
+    <div id="app" class="app-frame"></div>
+  </div>
+
+  <script>
+    const AVATAR_PRESETS = [
+      { id: "p1", emoji: "🐰", bg: "#FDE9EF" },
+      { id: "p2", emoji: "🐱", bg: "#FFF3C4" },
+      { id: "p3", emoji: "🐻", bg: "#EAF7E3" },
+      { id: "p4", emoji: "🐸", bg: "#D7F3E3" },
+      { id: "p5", emoji: "🐣", bg: "#FFF6C4" },
+      { id: "p6", emoji: "🐶", bg: "#DCEFFC" }
+    ];
+
+    const DEMO_USERS = [
+      {
+        id: "demo-eom",
+        usn: "eom",
+        display_name: "eom <'3",
+        status_text: "don't leave me! . .",
+        bio: "heart bio\nlikes matcha, music & late night yapping.\nfeel free to mutual & chat yaa!",
+        special_day: "2 Jul",
+        location_text: "Seoul / Jakarta",
+        music_note: "now playing: wave to earth - seasons",
+        bg_hex_1: "#6EB6E8",
+        bg_hex_2: "#95CFEF",
+        avatar_type: "preset",
+        avatar_value: "p1",
+        avatar_bg: "#FDE9EF",
+        is_mutual: true
+      },
+      {
+        id: "demo-nara",
+        usn: "nara.sky",
+        display_name: "naraaa",
+        status_text: "lagi nyari mutual rp",
+        bio: "suka ngobrol random & tukar playlist.\nkalau mau mutual langsung chat aja~",
+        special_day: "14 Oct",
+        location_text: "Bandung",
+        music_note: "chill lofi beats",
+        bg_hex_1: "#F4B6C2",
+        bg_hex_2: "#F8E7A2",
+        avatar_type: "preset",
+        avatar_value: "p2",
+        avatar_bg: "#FFF3C4",
+        is_mutual: false
+      }
+    ];
+
+    const DEMO_MESSAGES = {
+      "demo-eom": [
+        { id: "m1", sender_id: "demo-eom", content: "haii! salam kenal yaa", created_at: new Date(Date.now() - 1000 * 60 * 14).toISOString() },
+        { id: "m2", sender_id: "me", content: "hai juga! salam kenal, profilnya lucu banget gradasinya", created_at: new Date(Date.now() - 1000 * 60 * 12).toISOString() },
+        { id: "m3", sender_id: "demo-eom", content: "makasii! kamu juga bisa ganti 2 warna hex sesuka hati di edit profil~", created_at: new Date(Date.now() - 1000 * 60 * 8).toISOString() }
+      ]
+    };
+
+    function safeGet(k, d = "") { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+    const DEFAULT_SB_URL = "https://jshkkfabmfhcmjbiuwdf.supabase.co";
+    const DEFAULT_SB_KEY = "sb_publishable_t2zXt4ep6ix_IjL1Suf3vg_Dtv-_YGB";
+
+    const state = {
+      sbUrl: safeGet("eom_msg_sb_url", DEFAULT_SB_URL) || DEFAULT_SB_URL,
+      sbKey: safeGet("eom_msg_sb_key", DEFAULT_SB_KEY) || DEFAULT_SB_KEY,
+      supabase: null,
+      demoMode: false,
+      unreadCount: 0,
+      inboxChannel: null,
+      notifEnabled: safeGet("eom_msg_notif", "1") !== "0",
+
+      sessionToken: safeGet("eom_msg_token", ""),
+      user: null,
+      view: "auth", // auth | inbox | mutuals | profile | chat
+      inboxFilter: "all", // all | mutual
+      searchQuery: "",
+      searchResults: [],
+      inboxList: [],
+      mutualList: [],
+      mutedIds: (() => { try { return JSON.parse(safeGet("eom_msg_muted", "[]")); } catch { return []; } })(),
+      blockedIds: [],
+
+      authMode: "login",
+      usnInput: "",
+      pinInput: "",
+      authError: "",
+      authBusy: false,
+
+      profileTarget: null,
+      profileReturnView: "inbox",
+      editProfileModal: false,
+      editDraft: null,
+      editBusy: false,
+
+      setupModal: false,
+      setupUrlInput: safeGet("eom_msg_sb_url", DEFAULT_SB_URL) || DEFAULT_SB_URL,
+      setupKeyInput: safeGet("eom_msg_sb_key", DEFAULT_SB_KEY) || DEFAULT_SB_KEY,
+
+      activeRoomId: null,
+      activePartner: null,
+      messages: [],
+      msgInput: "",
+      partnerTyping: false,
+      roomChannel: null,
+      typingTimer: null,
+      moreMenuOpen: false,
+      chatMenuOpen: false,
+      imgLightbox: null,
+      imgSending: false,
+
+      toast: "",
+      toastTimer: null
+    };
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    const APPLE_EMOJI_BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/";
+    const EMOJI_SEQ_RE = /(?:\p{Regional_Indicator}{2}|(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*))/gu;
+
+    function emojiToHex(str) {
+      const cps = [];
+      for (const ch of str) {
+        const cp = ch.codePointAt(0);
+        if (cp === 0xFE0F && !str.includes("\u200D") && str.length === 2) continue;
+        cps.push(cp.toString(16));
+      }
+      return cps.join("-");
+    }
+
+    function applyAppleEmojis(root) {
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentElement;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.tagName;
+          if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT") return NodeFilter.FILTER_REJECT;
+          if (!EMOJI_SEQ_RE.test(node.nodeValue)) { EMOJI_SEQ_RE.lastIndex = 0; return NodeFilter.FILTER_REJECT; }
+          EMOJI_SEQ_RE.lastIndex = 0;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      let n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      for (const tn of nodes) {
+        const text = tn.nodeValue;
+        EMOJI_SEQ_RE.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        let m;
+        while ((m = EMOJI_SEQ_RE.exec(text)) !== null) {
+          if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const raw = m[0];
+          const hex = emojiToHex(raw);
+          const img = document.createElement("img");
+          img.className = "apple-emoji";
+          img.alt = raw;
+          img.loading = "lazy";
+          img.src = `${APPLE_EMOJI_BASE}${hex}.png`;
+          img.onerror = function() {
+            const altHex = Array.from(raw).map((c) => c.codePointAt(0).toString(16)).join("-");
+            if (altHex !== hex && !this.dataset.retried) {
+              this.dataset.retried = "1";
+              this.src = `${APPLE_EMOJI_BASE}${altHex}.png`;
+              return;
+            }
+            this.replaceWith(document.createTextNode(raw));
+          };
+          frag.appendChild(img);
+          last = m.index + raw.length;
+        }
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        tn.replaceWith(frag);
+      }
+    }
+
+    function showToast(msg) {
+      state.toast = String(msg || "");
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      render();
+      state.toastTimer = setTimeout(() => { state.toast = ""; render(); }, 2600);
+    }
+
+    function cleanHex(v, fallback) {
+      const s = String(v || "").trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+      if (/^[0-9a-fA-F]{6}$/.test(s)) return "#" + s.toUpperCase();
+      return fallback;
+    }
+
+    function fmtTime(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      } catch { return ""; }
+    }
+
+    function copyText(txt, okMsg = "Disalin!") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast(okMsg)).catch(() => fallbackCopy(txt, okMsg));
+      } else {
+        fallbackCopy(txt, okMsg);
+      }
+    }
+    function fallbackCopy(txt, okMsg) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(okMsg);
+      } catch { showToast("Gagal menyalin"); }
+    }
+
+    function renderAvatarInner(u, sizePx = 44) {
+      if (u && u.avatar_type === "upload" && u.avatar_value) {
+        return `<img src="${esc(u.avatar_value)}" alt="${esc(u.usn || "")}" style="width:100%;height:100%;object-fit:cover;display:block" />`;
+      }
+      const preset = AVATAR_PRESETS.find((p) => p.id === (u && u.avatar_value)) || AVATAR_PRESETS[0];
+      const bg = (u && u.avatar_bg) || preset.bg;
+      return `<div style="width:100%;height:100%;background:${esc(bg)};display:flex;align-items:center;justify-content:center;font-size:${Math.round(sizePx * 0.56)}px;line-height:1">${preset.emoji}</div>`;
+    }
+
+    function initSupabase() {
+      if (state.sbUrl && state.sbKey && window.supabase) {
+        try {
+          state.supabase = window.supabase.createClient(state.sbUrl.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/$/, ""), state.sbKey.trim());
+          state.demoMode = false;
+          return true;
+        } catch {
+          state.supabase = null;
+          state.demoMode = true;
+          return false;
+        }
+      }
+      state.supabase = null;
+      state.demoMode = true;
+      return false;
+    }
+
+    async function rpc(fn, params = {}) {
+      if (!state.supabase) throw new Error("Supabase belum terhubung");
+      const { data, error } = await state.supabase.rpc(fn, params);
+      if (error) throw new Error(error.message || "Terjadi kesalahan");
+      return data;
+    }
+
+    function compressAvatar(file, maxSize = 192, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Format gambar tidak didukung"));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              const s = maxSize / Math.max(w, h);
+              w = Math.round(w * s);
+              h = Math.round(h * s);
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            c.toBlob((blob) => {
+              if (!blob) { reject(new Error("Gagal mengompres foto")); return; }
+              resolve({ blob, dataUrl: c.toDataURL("image/webp", quality), ext: "webp", contentType: "image/webp" });
+            }, "image/webp", quality);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let _audioCtx = null;
+    function playNotifSound() {
+      if (!state.notifEnabled) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!_audioCtx) _audioCtx = new AC();
+        if (_audioCtx.state === "suspended") _audioCtx.resume().catch(() => {});
+        const now = _audioCtx.currentTime;
+        const osc = _audioCtx.createOscillator();
+        const gain = _audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(_audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } catch {}
+    }
+
+    function updateDocTitle() {
+      document.title = state.unreadCount > 0 ? `(${state.unreadCount}) eomessage` : "eomessage";
+    }
+
+    function fireBrowserNotif(title, body, roomId) {
+      if (!state.notifEnabled) return;
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      try {
+        const n = new Notification(title, { body, tag: "eom-" + (roomId || "msg"), silent: false });
+        n.onclick = () => {
+          try { window.focus(); } catch {}
+          n.close();
+        };
+      } catch {}
+    }
+
+    async function requestNotifPermission() {
+      if (typeof Notification === "undefined") {
+        state.notifEnabled = !state.notifEnabled;
+        safeSet("eom_msg_notif", state.notifEnabled ? "1" : "0");
+        showToast(state.notifEnabled ? "Notif & suara aktif" : "Notif dimatikan");
+        render();
+        return;
+      }
+      if (Notification.permission === "granted") {
+        state.notifEnabled = !state.notifEnabled;
+        safeSet("eom_msg_notif", state.notifEnabled ? "1" : "0");
+        showToast(state.notifEnabled ? "Notif browser & suara aktif!" : "Notif dimatikan");
+        render();
+        return;
+      }
+      if (Notification.permission === "denied") {
+        showToast("Izin notif diblokir di pengaturan browser HP");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          state.notifEnabled = true;
+          safeSet("eom_msg_notif", "1");
+          playNotifSound();
+          showToast("Notif browser aktif!");
+        } else {
+          showToast("Izin notif belum diaktifkan");
+        }
+      } catch {
+        showToast("Browser ini belum mendukung notif pop-up");
+      }
+      render();
+    }
+
+    function stopInboxChannel() {
+      if (state.inboxChannel && state.supabase) {
+        try { state.supabase.removeChannel(state.inboxChannel); } catch {}
+      }
+      state.inboxChannel = null;
+    }
+
+    function subscribeInboxNotifications() {
+      if (!state.supabase || !state.user || state.demoMode) return;
+      if (state.inboxChannel) return;
+      state.inboxChannel = state.supabase
+        .channel(`eomsg-inbox-${state.user.id}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "dm_messages" }, async (payload) => {
+          const m = payload.new;
+          if (!m || m.sender_id === state.user.id) return;
+          if (state.mutedIds.includes(m.sender_id)) return;
+          const inSameRoom = state.view === "chat" && state.activeRoomId === m.room_id && !document.hidden;
+          if (inSameRoom) return;
+          const senderRow = state.inboxList.find((x) => x.room_id === m.room_id);
+          const senderName = senderRow?.partner?.display_name || senderRow?.partner?.usn || "Pesan baru";
+          const preview = m.msg_type === "image" ? "📷 Mengirim foto" : String(m.content || "").slice(0, 80);
+          state.unreadCount += 1;
+          updateDocTitle();
+          playNotifSound();
+          fireBrowserNotif(senderName, preview, m.room_id);
+          if (!document.hidden && state.view !== "chat") {
+            showToast(`${senderName}: ${preview}`);
+            refreshInbox();
+          }
+        })
+        .subscribe();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.view === "chat") {
+        state.unreadCount = 0;
+        updateDocTitle();
+      }
+    });
+
+    function stopRoomChannel() {
+      if (state.roomChannel && state.supabase) {
+        try { state.supabase.removeChannel(state.roomChannel); } catch {}
+      }
+      state.roomChannel = null;
+      state.partnerTyping = false;
+    }
+
+    function startDemoSession(usn = "demo") {
+      state.demoMode = true;
+      state.user = {
+        id: "me",
+        usn: usn.toLowerCase().replace(/[^a-z0-9_.-]/g, "") || "eom",
+        display_name: "eom <'3",
+        status_text: "online & siap ngobrol~",
+        bio: "halo! ini preview profil eomessage.\ntap Edit buat ganti warna gradasi 2 kode hex, foto profil, dan bio kamu.",
+        special_day: "12 Dec",
+        location_text: "Jakarta",
+        music_note: "now playing: dreamy pastel pop",
+        bg_hex_1: "#6EB6E8",
+        bg_hex_2: "#95CFEF",
+        avatar_type: "preset",
+        avatar_value: "p3",
+        avatar_bg: "#EAF7E3"
+      };
+      syncDemoLists();
+      state.view = "inbox";
+      render();
+    }
+
+    function syncDemoLists() {
+      state.mutualList = DEMO_USERS.filter((u) => u.is_mutual);
+      state.inboxList = DEMO_USERS.map((u) => {
+        const msgs = DEMO_MESSAGES[u.id] || [];
+        const last = msgs[msgs.length - 1];
+        return {
+          room_id: u.id,
+          partner: u,
+          last_message: last ? (last.msg_type === "image" ? "📷 Foto" : last.content) : "",
+          last_at: last ? last.created_at : ""
+        };
+      }).filter((x) => x.last_message || x.partner.is_mutual);
+    }
+
+    async function refreshInbox() {
+      if (state.demoMode) { syncDemoLists(); render(); return; }
+      try {
+        const rows = await rpc("eo_get_inbox", { p_token: state.sessionToken });
+        state.inboxList = Array.isArray(rows) ? rows : [];
+        const muts = await rpc("eo_get_mutuals", { p_token: state.sessionToken });
+        state.mutualList = Array.isArray(muts) ? muts : [];
+        subscribeInboxNotifications();
+        render();
+      } catch (err) {
+        if (/unauthorized|expired/i.test(err.message)) {
+          safeSet("eom_msg_token", "");
+          state.sessionToken = "";
+          state.user = null;
+          state.view = "auth";
+          showToast("Sesi berakhir, silakan masuk lagi");
+        }
+        render();
+      }
+    }
+
+    async function runUserSearch(q) {
+      const clean = q.trim().toLowerCase().replace(/^@+/, "");
+      if (!clean) { state.searchResults = []; render(); return; }
+      if (state.demoMode) {
+        state.searchResults = DEMO_USERS.filter((u) => u.usn.includes(clean) || u.display_name.toLowerCase().includes(clean));
+        render();
+        return;
+      }
+      try {
+        const rows = await rpc("eo_search_users", { p_token: state.sessionToken, p_query: clean });
+        state.searchResults = Array.isArray(rows) ? rows : [];
+        render();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function openProfile(userObj, returnView = "inbox") {
+      state.profileReturnView = returnView;
+      state.moreMenuOpen = false;
+      if (!userObj) return;
+      state.profileTarget = userObj;
+      state.view = "profile";
+      render();
+      if (!state.demoMode && userObj.id && userObj.id !== state.user?.id) {
+        try {
+          const fresh = await rpc("eo_get_profile", { p_token: state.sessionToken, p_target_id: userObj.id });
+          if (fresh) { state.profileTarget = fresh; render(); }
+        } catch {}
+      }
+    }
+
+    async function openChatWith(partner) {
+      if (!partner) return;
+      stopRoomChannel();
+      state.chatMenuOpen = false;
+      state.activePartner = partner;
+      if (state.demoMode) {
+        state.activeRoomId = partner.id;
+        state.messages = (DEMO_MESSAGES[partner.id] || []).slice();
+        state.view = "chat";
+        render();
+        scrollChatBottom();
+        return;
+      }
+      try {
+        const res = await rpc("eo_open_room", { p_token: state.sessionToken, p_partner_id: partner.id });
+        state.activeRoomId = res.room_id;
+        state.activePartner = res.partner || partner;
+        state.unreadCount = 0;
+        updateDocTitle();
+        const msgs = await rpc("eo_get_messages", { p_token: state.sessionToken, p_room_id: res.room_id });
+        state.messages = Array.isArray(msgs) ? msgs : [];
+        state.view = "chat";
+        render();
+        scrollChatBottom();
+        subscribeRoom(res.room_id);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function subscribeRoom(roomId) {
+      if (!state.supabase || !roomId) return;
+      state.roomChannel = state.supabase
+        .channel(`eomsg-${roomId}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "dm_messages", filter: `room_id=eq.${roomId}` }, (payload) => {
+          const m = payload.new;
+          if (m && !state.messages.some((x) => x.id === m.id)) {
+            state.messages.push(m);
+            if (m.sender_id !== state.user.id) state.partnerTyping = false;
+            renderChatFeed();
+          }
+        })
+        .on("broadcast", { event: "msg" }, (payload) => {
+          const m = payload.payload;
+          if (m && m.id && !state.messages.some((x) => x.id === m.id)) {
+            state.messages.push(m);
+            if (m.sender_id !== state.user.id) state.partnerTyping = false;
+            renderChatFeed();
+          }
+        })
+        .on("broadcast", { event: "typing" }, (payload) => {
+          if (payload.payload && payload.payload.user_id !== state.user.id) {
+            state.partnerTyping = !!payload.payload.typing;
+            const el = document.getElementById("typing-ind");
+            if (el) el.style.display = state.partnerTyping ? "block" : "none";
+          }
+        })
+        .subscribe();
+    }
+
+    function scrollChatBottom() {
+      requestAnimationFrame(() => {
+        const el = document.getElementById("chat-list");
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    }
+
+    function renderChatFeed() {
+      const el = document.getElementById("chat-list");
+      if (!el) return;
+      el.innerHTML = state.messages.length === 0
+        ? `<div style="margin:auto;text-align:center;color:#4A5A67;font-weight:800;font-size:13px;background:rgba(255,255,255,0.65);padding:12px 18px;border-radius:18px">belum ada pesan, sapa duluan yuk~</div>`
+        : state.messages.map((m) => {
+            const isMe = m.sender_id === state.user?.id || (state.demoMode && m.sender_id === "me");
+            const isImg = m.msg_type === "image" || (/^(data:image\/|https?:\/\/.*(eo-chat-media|eo-avatars\/chat).*)/i.test(String(m.content || "")));
+            const inner = isImg
+              ? `<img src="${esc(m.content)}" data-zoomimg="${esc(m.content)}" alt="foto" style="max-width:210px;width:100%;max-height:260px;object-fit:cover;border-radius:14px;display:block;cursor:zoom-in" />`
+              : esc(m.content);
+            return `<div class="bub-wrap ${isMe ? "me" : "them"}">
+              <div class="bub ${isMe ? "me" : "them"}" style="${isImg ? "padding:5px" : ""}">${inner}</div>
+              <div class="bub-time">${fmtTime(m.created_at)}</div>
+            </div>`;
+          }).join("") + `<div id="typing-ind" style="display:${state.partnerTyping ? "block" : "none"};font-size:12px;font-weight:800;color:#4A5A67;padding:2px 6px">${esc(state.activePartner?.display_name || "teman")} sedang mengetik...</div>`;
+      el.querySelectorAll("[data-zoomimg]").forEach((img) => {
+        img.addEventListener("click", () => {
+          state.imgLightbox = img.getAttribute("data-zoomimg");
+          render();
+        });
+      });
+      applyAppleEmojis(el);
+      scrollChatBottom();
+    }
+
+    async function sendChatImage(file) {
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) { showToast("Ukuran foto maksimal 10MB"); return; }
+      state.imgSending = true;
+      showToast("Mengompres & mengirim foto...");
+      try {
+        const comp = await compressAvatar(file, 960, 0.72);
+        if (state.demoMode) {
+          const newMsg = { id: "m-" + Date.now(), sender_id: "me", msg_type: "image", content: comp.dataUrl, created_at: new Date().toISOString() };
+          if (!DEMO_MESSAGES[state.activeRoomId]) DEMO_MESSAGES[state.activeRoomId] = [];
+          DEMO_MESSAGES[state.activeRoomId].push(newMsg);
+          state.messages.push(newMsg);
+          renderChatFeed();
+          syncDemoLists();
+          showToast("Foto terkirim! Tap foto untuk zoom");
+          return;
+        }
+        const path = `${state.activeRoomId}/${Date.now()}_${Math.random().toString(36).slice(2,6)}.webp`;
+        const { error: upErr } = await state.supabase.storage.from("eo-chat-media").upload(path, comp.blob, { upsert: true, contentType: "image/webp", cacheControl: "31536000" });
+        if (upErr) throw upErr;
+        const { data: pub } = state.supabase.storage.from("eo-chat-media").getPublicUrl(path);
+        const sent = await rpc("eo_send_message", { p_token: state.sessionToken, p_room_id: state.activeRoomId, p_content: pub.publicUrl, p_msg_type: "image" });
+        if (sent && !state.messages.some((x) => x.id === sent.id)) {
+          state.messages.push(sent);
+          renderChatFeed();
+        }
+        if (state.roomChannel) state.roomChannel.send({ type: "broadcast", event: "msg", payload: sent });
+        showToast("Foto terkirim!");
+      } catch (err) {
+        showToast("Gagal kirim foto: " + (err.message || err));
+      } finally {
+        state.imgSending = false;
+      }
+    }
+
+    async function sendChatMsg() {
+      const txt = state.msgInput.trim();
+      if (!txt) return;
+      state.msgInput = "";
+      const inp = document.getElementById("chat-inp");
+      if (inp) inp.value = "";
+      if (state.demoMode) {
+        const newMsg = { id: "m-" + Date.now(), sender_id: "me", content: txt, created_at: new Date().toISOString() };
+        if (!DEMO_MESSAGES[state.activeRoomId]) DEMO_MESSAGES[state.activeRoomId] = [];
+        DEMO_MESSAGES[state.activeRoomId].push(newMsg);
+        state.messages.push(newMsg);
+        renderChatFeed();
+        syncDemoLists();
+        return;
+      }
+      try {
+        const sent = await rpc("eo_send_message", { p_token: state.sessionToken, p_room_id: state.activeRoomId, p_content: txt });
+        if (sent && !state.messages.some((x) => x.id === sent.id)) {
+          state.messages.push(sent);
+          renderChatFeed();
+        }
+        if (state.roomChannel) state.roomChannel.send({ type: "broadcast", event: "msg", payload: sent });
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function toggleMutual(target) {
+      if (!target) return;
+      if (state.demoMode) {
+        const d = DEMO_USERS.find((x) => x.id === target.id);
+        if (d) d.is_mutual = !d.is_mutual;
+        target.is_mutual = d ? d.is_mutual : !target.is_mutual;
+        syncDemoLists();
+        showToast(target.is_mutual ? "Berhasil mutualan!" : "Mutual dihapus");
+        render();
+        return;
+      }
+      try {
+        const res = await rpc("eo_toggle_mutual", { p_token: state.sessionToken, p_target_id: target.id });
+        target.is_mutual = !!res.is_mutual;
+        showToast(target.is_mutual ? "Berhasil mutualan!" : "Mutual dihapus");
+        await refreshInbox();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function openEditProfile() {
+      const u = state.user;
+      if (!u) return;
+      state.editDraft = {
+        display_name: u.display_name || u.usn,
+        status_text: u.status_text || "",
+        bio: u.bio || "",
+        music_note: u.music_note || "",
+        bg_hex_1: cleanHex(u.bg_hex_1, "#6EB6E8"),
+        bg_hex_2: cleanHex(u.bg_hex_2, "#95CFEF"),
+        avatar_type: u.avatar_type || "preset",
+        avatar_value: u.avatar_value || "p3",
+        avatar_bg: u.avatar_bg || "#EAF7E3",
+        pendingFile: null
+      };
+      state.editProfileModal = true;
+      render();
+    }
+
+    async function saveEditProfile(e) {
+      e.preventDefault();
+      if (!state.editDraft) return;
+      const d = state.editDraft;
+      const h1 = cleanHex(d.bg_hex_1, "#6EB6E8");
+      const h2 = cleanHex(d.bg_hex_2, "#95CFEF");
+      state.editBusy = true; render();
+      try {
+        let avType = d.avatar_type;
+        let avVal = d.avatar_value;
+        if (d.pendingFile) {
+          const comp = await compressAvatar(d.pendingFile, 192, 0.78);
+          if (state.demoMode) {
+            avType = "upload";
+            avVal = comp.dataUrl;
+          } else {
+            const path = `${state.user.id}/${Date.now()}.webp`;
+            const { error: upErr } = await state.supabase.storage.from("eo-avatars").upload(path, comp.blob, { upsert: true, contentType: "image/webp", cacheControl: "31536000" });
+            if (upErr) throw upErr;
+            const { data: pub } = state.supabase.storage.from("eo-avatars").getPublicUrl(path);
+            avType = "upload";
+            avVal = pub.publicUrl;
+          }
+        }
+        if (state.demoMode) {
+          state.user = { ...state.user, display_name: d.display_name.trim() || state.user.usn, status_text: d.status_text.trim(), bio: d.bio, music_note: d.music_note.trim(), bg_hex_1: h1, bg_hex_2: h2, avatar_type: avType, avatar_value: avVal, avatar_bg: d.avatar_bg };
+          state.profileTarget = state.user;
+          state.editProfileModal = false;
+          showToast("Profil diperbarui!");
+        } else {
+          const updated = await rpc("eo_update_profile", {
+            p_token: state.sessionToken,
+            p_display_name: d.display_name.trim() || state.user.usn,
+            p_status_text: d.status_text.trim(),
+            p_bio: d.bio,
+            p_special_day: "",
+            p_location_text: "",
+            p_music_note: d.music_note.trim(),
+            p_bg_hex_1: h1,
+            p_bg_hex_2: h2,
+            p_avatar_type: avType,
+            p_avatar_value: avVal,
+            p_avatar_bg: d.avatar_bg
+          });
+          state.user = updated;
+          state.profileTarget = updated;
+          state.editProfileModal = false;
+          showToast("Profil tersimpan!");
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        state.editBusy = false;
+        render();
+      }
+    }
+
+    function iconSvg(name, size = 20) {
+      const paths = {
+        back: `<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+        chat: `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="none"/>`,
+        userPlus: `<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+        check: `<path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+        bell: `<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+        bellOff: `<path d="M13.73 21a2 2 0 0 1-3.46 0M18.63 13A17.89 17.89 0 0 1 18 8M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.33-5M1 1l22 22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+        search: `<circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.3" fill="none"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>`,
+        more: `<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>`,
+        edit: `<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+        qr: `<rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2.1" fill="none"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2.1" fill="none"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>`,
+        pin: `<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="#E85A71"/><circle cx="12" cy="10" r="2.6" fill="#fff"/>`,
+        music: `<path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+        send: `<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="none"/>`,
+        gear: `<circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+        logout: `<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+        user: `<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+        image: `<rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2.2" fill="none"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+      };
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ""}</svg>`;
+    }
+
+    function renderAuth() {
+      return `
+        <header class="hd" style="justify-content:center">
+          <div class="d" style="font-size:24px;font-weight:800;letter-spacing:-0.3px">eomessage</div>
+        </header>
+        <div style="padding:26px 20px 28px;display:flex;flex-direction:column;gap:16px">
+          <div style="text-align:center">
+            <div class="g" style="font-size:24px;line-height:1.1">tempat mutualan &amp; ngobrol pakai @usn!</div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:4px">${state.demoMode ? "Mode Preview Aktif — hubungkan Supabase baru di Setup kapan saja" : "daftar atau masuk pakai @usn & PIN"}</div>
+          </div>
+          <div class="card" style="padding:20px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#EEF6FC;padding:5px;border-radius:999px;margin-bottom:16px">
+              <button type="button" data-authmode="login" class="btn ${state.authMode === "login" ? "by" : ""}" style="height:38px;font-size:14px;background:${state.authMode === "login" ? "" : "transparent"}">masuk</button>
+              <button type="button" data-authmode="register" class="btn ${state.authMode === "register" ? "by" : ""}" style="height:38px;font-size:14px;background:${state.authMode === "register" ? "" : "transparent"}">daftar</button>
+            </div>
+            <form id="auth-form" style="display:flex;flex-direction:column;gap:12px">
+              <div>
+                <span class="lb">username (@usn)</span>
+                <input id="usn-inp" class="fld" value="${esc(state.usnInput)}" placeholder="contoh: eom" autocapitalize="none" required />
+              </div>
+              <div>
+                <span class="lb">PIN (4–16 karakter)</span>
+                <input id="pin-inp" type="password" class="fld" value="${esc(state.pinInput)}" placeholder="••••" required />
+              </div>
+              ${state.authError ? `<div style="background:#FDE7ED;color:#B83B5E;padding:9px 12px;border-radius:14px;font-size:12px;font-weight:800">${esc(state.authError)}</div>` : ""}
+              <button type="submit" class="btn pk" ${state.authBusy ? "disabled" : ""} style="height:48px;font-size:16px;margin-top:4px;box-shadow:0 5px 12px rgba(245,200,215,0.75)">${state.authBusy ? "memproses..." : (state.authMode === "login" ? "masuk sekarang" : "daftar akun baru")}</button>
+            </form>
+            <div style="display:flex;justify-content:center;gap:10px;margin-top:14px">
+              <button type="button" id="btn-demo-enter" class="pill-chip on">coba demo preview</button>
+              <button type="button" id="btn-open-setup" class="pill-chip">setup supabase</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBottomNav() {
+      return `
+        <nav class="bnav">
+          <button type="button" data-nav="inbox" class="bnav-btn ${state.view === "inbox" ? "on" : ""}">${iconSvg("chat", 16)} chats</button>
+          <button type="button" data-nav="mutuals" class="bnav-btn ${state.view === "mutuals" ? "on" : ""}">${iconSvg("userPlus", 16)} mutual</button>
+          <button type="button" data-nav="myprofile" class="bnav-btn ${state.view === "profile" && state.profileTarget?.id === state.user?.id ? "on" : ""}">${iconSvg("user", 16)} profil</button>
+        </nav>
+      `;
+    }
+
+    function renderInbox() {
+      const q = state.searchQuery.trim();
+      const showSearch = q.length > 0;
+      const items = state.inboxFilter === "mutual"
+        ? state.inboxList.filter((x) => x.partner && x.partner.is_mutual)
+        : state.inboxList;
+
+      return `
+        <header class="hd" style="justify-content:space-between">
+          <div class="d" style="font-size:23px;font-weight:800">eomessage</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" id="btn-notif-toggle" class="ic" aria-label="Notifikasi" title="Notifikasi browser" style="width:38px;height:38px;background:${state.notifEnabled && (typeof Notification === "undefined" || Notification.permission === "granted") ? "#EAF7E3" : "#fff"};color:var(--text-main)">
+              ${iconSvg(state.notifEnabled ? "bell" : "bellOff", 18)}
+            </button>
+            <button type="button" data-nav="myprofile" class="ic" aria-label="Profil saya" style="overflow:hidden;padding:0">
+              ${renderAvatarInner(state.user, 40)}
+            </button>
+          </div>
+        </header>
+        <div style="padding:12px 14px 16px;flex:1;display:flex;flex-direction:column;gap:12px">
+          <form id="search-form" style="display:flex;gap:8px">
+            <input id="search-inp" class="fld" style="background:#fff;padding:10px 14px" value="${esc(state.searchQuery)}" placeholder="cari @usn teman untuk mutualan..." autocapitalize="none" />
+            <button type="submit" class="btn by" style="padding:0 15px;flex:none">${iconSvg("search", 17)}</button>
+          </form>
+
+          ${showSearch ? `
+            <div class="card" style="padding:12px">
+              <div class="lb" style="margin-bottom:8px">hasil pencarian "@${esc(q.replace(/^@+/, ""))}"</div>
+              ${state.searchResults.length === 0
+                ? `<div style="font-size:13px;font-weight:700;color:var(--text-muted);text-align:center;padding:10px 0">tidak ada user ditemukan</div>`
+                : state.searchResults.map((u) => `
+                  <div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #F0F5F9">
+                    <button type="button" data-openprof="${esc(u.id)}" data-src="search" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0">
+                      <div style="width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 2px 6px rgba(0,0,0,0.08)">${renderAvatarInner(u, 44)}</div>
+                      <div style="min-width:0">
+                        <div style="font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.display_name || u.usn)}</div>
+                        <div style="font-size:12px;font-weight:700;color:#2D6DA3">@${esc(u.usn)}</div>
+                      </div>
+                    </button>
+                    <button type="button" data-openchat="${esc(u.id)}" data-src="search" class="btn gr" style="height:32px;padding:0 12px;font-size:12px">chat</button>
+                  </div>`).join("")}
+            </div>
+          ` : `
+            <div style="display:flex;gap:8px">
+              <button type="button" data-filter="all" class="pill-chip ${state.inboxFilter === "all" ? "on" : ""}">semua</button>
+              <button type="button" data-filter="mutual" class="pill-chip ${state.inboxFilter === "mutual" ? "on" : ""}">mutual (${state.mutualList.length})</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${items.length === 0
+                ? `<div class="card" style="padding:24px 16px;text-align:center;color:var(--text-muted);font-weight:700;font-size:13px">belum ada obrolan. coba cari @usn di atas buat mulai chat~</div>`
+                : items.map((row) => {
+                    const p = row.partner;
+                    return `<div class="card" style="padding:11px 12px;display:flex;align-items:center;gap:11px">
+                      <button type="button" data-openprof="${esc(p.id)}" data-src="inbox" style="width:50px;height:50px;border-radius:50%;overflow:hidden;border:0;padding:0;flex:none;box-shadow:0 3px 8px rgba(0,0,0,0.08)">${renderAvatarInner(p, 50)}</button>
+                      <button type="button" data-openchat="${esc(p.id)}" data-src="inbox" style="border:0;background:transparent;padding:0;text-align:left;flex:1;min-width:0">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                          <span style="font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.display_name || p.usn)}</span>
+                          <span style="font-size:11px;font-weight:800;color:var(--text-muted);flex:none">${row.last_at ? fmtTime(row.last_at) : ""}</span>
+                        </div>
+                        <div style="font-size:12px;font-weight:700;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">${esc(row.last_message || "@" + p.usn)}</div>
+                      </button>
+                    </div>`;
+                  }).join("")}
+            </div>
+          `}
+        </div>
+        ${renderBottomNav()}
+      `;
+    }
+
+    function renderMutuals() {
+      const suggestions = state.demoMode ? DEMO_USERS : [];
+      return `
+        <header class="hd" style="justify-content:space-between">
+          <div class="d" style="font-size:22px;font-weight:800">mutualan</div>
+          <span class="pill-chip on">${state.mutualList.length} teman</span>
+        </header>
+        <div style="padding:12px 14px 16px;flex:1;display:flex;flex-direction:column;gap:12px">
+          <div class="card" style="padding:12px">
+            <div class="lb" style="margin-bottom:8px">daftar mutual kamu</div>
+            ${state.mutualList.length === 0
+              ? `<div style="font-size:13px;font-weight:700;color:var(--text-muted);text-align:center;padding:14px 0">belum ada mutual. cari @usn teman di tab chats yaa!</div>`
+              : state.mutualList.map((u) => `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #F0F5F9">
+                  <button type="button" data-openprof="${esc(u.id)}" data-src="mutual" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0">
+                    <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none">${renderAvatarInner(u, 46)}</div>
+                    <div style="min-width:0">
+                      <div style="font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.display_name || u.usn)}</div>
+                      <div style="font-size:12px;font-weight:700;color:#2D6DA3">@${esc(u.usn)}</div>
+                    </div>
+                  </button>
+                  <button type="button" data-openchat="${esc(u.id)}" data-src="mutual" class="btn gr" style="height:32px;padding:0 12px;font-size:12px">chat</button>
+                </div>`).join("")}
+          </div>
+          ${state.demoMode ? `
+            <div class="card" style="padding:12px">
+              <div class="lb" style="margin-bottom:8px">contoh profil (preview)</div>
+              ${suggestions.map((u) => `
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 2px">
+                  <button type="button" data-openprof="${esc(u.id)}" data-src="search" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:10px;flex:1;text-align:left;min-width:0">
+                    <div style="width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none">${renderAvatarInner(u, 44)}</div>
+                    <div style="min-width:0">
+                      <div style="font-weight:800;font-size:14px">${esc(u.display_name)}</div>
+                      <div style="font-size:12px;font-weight:700;color:var(--text-muted)">@${esc(u.usn)}</div>
+                    </div>
+                  </button>
+                  <button type="button" data-toggle-mut="${esc(u.id)}" class="btn ${u.is_mutual ? "by" : "pk"}" style="height:32px;padding:0 12px;font-size:12px">${u.is_mutual ? "mutual" : "+ add"}</button>
+                </div>`).join("")}
+            </div>
+          ` : ""}
+        </div>
+        ${renderBottomNav()}
+      `;
+    }
+
+    function renderProfile() {
+      const p = state.profileTarget || state.user;
+      if (!p) return "";
+      const isMe = state.user && p.id === state.user.id;
+      const c1 = cleanHex(p.bg_hex_1, "#6EB6E8");
+      const c2 = cleanHex(p.bg_hex_2, "#95CFEF");
+      const isMuted = state.mutedIds.includes(p.id);
+      const profileLink = `${location.origin && location.origin !== "null" ? location.origin + location.pathname : "https://eomessage.app"}#@${p.usn}`;
+
+      return `
+        <div style="flex:1;display:flex;flex-direction:column;background:#F2F6FA">
+          <div class="pf-hero" style="background:linear-gradient(155deg, ${c1} 0%, ${c2} 100%)">
+            <div class="pf-top-bar">
+              <button type="button" id="pf-back" class="pf-glass-ic" aria-label="Kembali">${iconSvg("back", 20)}</button>
+              ${isMe
+                ? `<button type="button" id="pf-edit-top" class="pf-glass-ic" aria-label="Edit Profil">${iconSvg("edit", 18)}</button>`
+                : `<button type="button" id="pf-more-top" class="pf-glass-ic" aria-label="Lainnya">${iconSvg("more", 20)}</button>`}
+            </div>
+            <div class="pf-avatar-wrap">${renderAvatarInner(p, 102)}</div>
+            <div class="pf-name">${esc(p.display_name || p.usn)}</div>
+            ${p.status_text ? `<div class="pf-status">${esc(p.status_text)}</div>` : ""}
+
+            <div class="pf-actions">
+              ${isMe ? `
+                <button type="button" id="act-edit-pf" class="pf-act-btn">${iconSvg("edit", 19)}<span>edit</span></button>
+                <button type="button" data-nav="inbox" class="pf-act-btn">${iconSvg("search", 19)}<span>cari @</span></button>
+                <button type="button" id="act-copy-link" data-link="${esc(profileLink)}" class="pf-act-btn">${iconSvg("qr", 19)}<span>salin @</span></button>
+                <button type="button" id="act-open-setup" class="pf-act-btn">${iconSvg("gear", 19)}<span>setup</span></button>
+                <button type="button" id="act-logout" class="pf-act-btn">${iconSvg("logout", 19)}<span>keluar</span></button>
+              ` : `
+                <button type="button" id="act-pf-chat" class="pf-act-btn">${iconSvg("chat", 19)}<span>chat</span></button>
+                <button type="button" id="act-pf-mut" class="pf-act-btn ${p.is_mutual ? "active" : ""}">${iconSvg(p.is_mutual ? "check" : "userPlus", 19)}<span>${p.is_mutual ? "mutual" : "add"}</span></button>
+                <button type="button" id="act-pf-mute" class="pf-act-btn ${isMuted ? "active" : ""}">${iconSvg(isMuted ? "bellOff" : "bell", 19)}<span>${isMuted ? "muted" : "mute"}</span></button>
+                <button type="button" id="act-copy-link" data-link="${esc(profileLink)}" class="pf-act-btn">${iconSvg("qr", 19)}<span>link</span></button>
+                <button type="button" id="act-pf-more" class="pf-act-btn">${iconSvg("more", 19)}<span>more</span></button>
+              `}
+            </div>
+          </div>
+
+          ${p.music_note ? `
+            <div class="pf-music-strip" style="background:linear-gradient(90deg, ${c1}, ${c2});filter:brightness(0.9)">
+              ${iconSvg("music", 14)}
+              <span>${esc(p.music_note)}</span>
+            </div>
+          ` : ""}
+
+          <div class="pf-info-card">
+            <div class="pf-row">
+              <div style="min-width:0">
+                <div class="pf-row-label">username</div>
+                <div class="pf-row-val" style="color:#2D6DA3;font-weight:800">@${esc(p.usn)}</div>
+              </div>
+              <button type="button" id="act-copy-usn" data-usn="@${esc(p.usn)}" class="ic" style="width:36px;height:36px;background:#EEF6FC;box-shadow:none;color:#2D6DA3" aria-label="Salin username">${iconSvg("qr", 18)}</button>
+            </div>
+            <div class="pf-row">
+              <div style="min-width:0">
+                <div class="pf-row-label">bio</div>
+                <div class="pf-row-val">${esc(p.bio || "belum ada bio.")}</div>
+              </div>
+            </div>
+          </div>
+
+          ${state.moreMenuOpen && !isMe ? `
+            <div class="modal-bg" id="more-bg">
+              <div class="modal-box" style="max-width:300px;display:flex;flex-direction:column;gap:8px">
+                <div class="d" style="font-size:18px;font-weight:800;margin-bottom:4px">@${esc(p.usn)}</div>
+                <button type="button" id="act-pf-copy2" data-link="${esc(profileLink)}" class="btn by" style="height:42px">salin link profil</button>
+                <button type="button" id="act-pf-block" class="btn pk" style="height:42px">blokir user</button>
+                <button type="button" id="act-pf-closemore" class="btn" style="height:40px;background:#EEF3F7">tutup</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+        ${isMe ? renderBottomNav() : ""}
+      `;
+    }
+
+    function renderChat() {
+      const p = state.activePartner;
+      if (!p) return "";
+      return `
+        <header class="hd" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1">
+            <button type="button" id="chat-back" class="ic" style="width:36px;height:36px" aria-label="Kembali">${iconSvg("back", 19)}</button>
+            <button type="button" id="chat-open-pf" style="border:0;background:transparent;padding:0;display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left">
+              <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.1)">${renderAvatarInner(p, 40)}</div>
+              <div style="min-width:0">
+                <div style="font-family:var(--font-display);font-size:16px;font-weight:800;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.display_name || p.usn)}</div>
+                <div style="font-size:11px;font-weight:800;color:var(--text-muted)">@${esc(p.usn)}</div>
+              </div>
+            </button>
+          </div>
+          <button type="button" id="chat-more" class="ic" style="width:36px;height:36px" aria-label="Menu">${iconSvg("more", 18)}</button>
+        </header>
+        <div id="chat-list" class="chat-list"></div>
+        <form id="chat-form" class="chat-compose">
+          <div style="position:relative;flex:none;width:40px;height:40px">
+            <input id="chat-img-inp" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2" aria-label="Kirim foto" />
+            <div class="ic" style="width:40px;height:40px;background:#fff;color:var(--text-main)">${iconSvg("image", 19)}</div>
+          </div>
+          <input id="chat-inp" class="fld" style="background:#fff;padding:11px 15px;border-radius:999px" value="${esc(state.msgInput)}" placeholder="tulis pesan..." autocomplete="off" />
+          <button type="submit" class="ic by" style="width:42px;height:42px;background:linear-gradient(var(--pk-top), var(--pk-bot))" aria-label="Kirim">${iconSvg("send", 18)}</button>
+        </form>
+        ${state.chatMenuOpen ? `
+          <div class="modal-bg" id="chatmenu-bg">
+            <div class="modal-box" style="max-width:300px;display:flex;flex-direction:column;gap:8px">
+              <button type="button" id="cm-view-pf" class="btn by" style="height:42px">lihat profil</button>
+              <button type="button" id="cm-toggle-mut" class="btn gr" style="height:42px">${p.is_mutual ? "hapus mutual" : "tambah mutual"}</button>
+              <button type="button" id="cm-close" class="btn" style="height:40px;background:#EEF3F7">tutup</button>
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function renderEditModal() {
+      if (!state.editProfileModal || !state.editDraft) return "";
+      const d = state.editDraft;
+      const c1 = cleanHex(d.bg_hex_1, "#6EB6E8");
+      const c2 = cleanHex(d.bg_hex_2, "#95CFEF");
+      return `
+        <div class="modal-bg" id="edit-bg">
+          <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div class="d" style="font-size:20px;font-weight:800">edit profil</div>
+              <button type="button" id="edit-close" class="pill-chip">tutup</button>
+            </div>
+            <div id="edit-grad-preview" style="border-radius:18px;padding:14px;background:linear-gradient(155deg, ${c1} 0%, ${c2} 100%);display:flex;align-items:center;gap:12px;margin-bottom:14px;color:#fff">
+              <div style="width:52px;height:52px;border-radius:50%;border:3px solid #fff;overflow:hidden;flex:none;background:#fff">${renderAvatarInner({ avatar_type: d.avatar_type, avatar_value: d.avatar_value, avatar_bg: d.avatar_bg }, 52)}</div>
+              <div style="min-width:0">
+                <div style="font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.display_name || state.user.usn)}</div>
+                <div style="font-size:11px;font-weight:700;opacity:0.9">${c1} → ${c2}</div>
+              </div>
+            </div>
+            <form id="edit-form" style="display:flex;flex-direction:column;gap:11px">
+              <div>
+                <span class="lb">latar gradasi (2 kode hex)</span>
+                <div class="hex-pair">
+                  <div class="hex-box">
+                    <input id="ed-c1-pick" type="color" value="${c1}" />
+                    <input id="ed-c1-hex" type="text" value="${c1}" maxlength="7" />
+                  </div>
+                  <div class="hex-box">
+                    <input id="ed-c2-pick" type="color" value="${c2}" />
+                    <input id="ed-c2-hex" type="text" value="${c2}" maxlength="7" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <span class="lb">foto profil</span>
+                <div class="preset-grid" style="margin-bottom:8px">
+                  ${AVATAR_PRESETS.map((ap) => `<button type="button" data-epreset="${ap.id}" data-ebg="${ap.bg}" class="preset-tile ${d.avatar_type === "preset" && d.avatar_value === ap.id ? "sel" : ""}" style="background:${ap.bg}">${ap.emoji}</button>`).join("")}
+                </div>
+                <label class="btn by" style="height:36px;width:100%;font-size:12px;cursor:pointer">
+                  + upload foto profil (otomatis kompres)
+                  <input id="ed-av-file" type="file" accept="image/*" style="display:none" />
+                </label>
+              </div>
+              <div>
+                <span class="lb">nama tampilan</span>
+                <input id="ed-name" class="fld" value="${esc(d.display_name)}" maxlength="32" />
+              </div>
+              <div>
+                <span class="lb">status singkat</span>
+                <input id="ed-status" class="fld" value="${esc(d.status_text)}" maxlength="48" />
+              </div>
+              <div>
+                <span class="lb">bio</span>
+                <textarea id="ed-bio" class="fld" rows="3" maxlength="200" style="resize:vertical">${esc(d.bio)}</textarea>
+              </div>
+              <div>
+                <span class="lb">bar lagu / note (opsional)</span>
+                <input id="ed-music" class="fld" value="${esc(d.music_note)}" placeholder="now playing: ..." maxlength="60" />
+              </div>
+              <button type="submit" class="btn gr" ${state.editBusy ? "disabled" : ""} style="height:46px;font-size:15px;margin-top:4px">${state.editBusy ? "menyimpan..." : "simpan profil"}</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSetupModal() {
+      if (!state.setupModal) return "";
+      return `
+        <div class="modal-bg" id="setup-bg">
+          <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div class="d" style="font-size:19px;font-weight:800">setup supabase baru</div>
+              <button type="button" id="setup-close" class="pill-chip">tutup</button>
+            </div>
+            <p style="font-size:12px;font-weight:700;color:var(--text-muted);margin:0 0 12px;line-height:1.45">Masukkan Project URL &amp; Publishable/Anon Key dari <b>project Supabase baru khusus eomessage</b> (terpisah dari EOMNYMOUS).</p>
+            <form id="setup-form" style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <span class="lb">supabase project url</span>
+                <input id="sb-url-inp" class="fld" value="${esc(state.setupUrlInput)}" placeholder="https://xxxxx.supabase.co" />
+              </div>
+              <div>
+                <span class="lb">publishable / anon key</span>
+                <input id="sb-key-inp" class="fld" value="${esc(state.setupKeyInput)}" placeholder="sb_publishable_... atau eyJ..." />
+              </div>
+              <button type="submit" class="btn by" style="height:44px;font-size:14px">simpan &amp; hubungkan</button>
+              <button type="button" id="setup-reset" class="btn" style="height:38px;background:#EEF3F7;font-size:12px">kembali ke mode demo</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      if (!app) return;
+      let screen = "";
+      if (!state.user || state.view === "auth") screen = renderAuth();
+      else if (state.view === "inbox") screen = renderInbox();
+      else if (state.view === "mutuals") screen = renderMutuals();
+      else if (state.view === "profile") screen = renderProfile();
+      else if (state.view === "chat") screen = renderChat();
+
+      const lightboxHtml = state.imgLightbox ? `
+        <div class="modal-bg" id="img-lb-bg" style="background:rgba(20,26,32,0.88);z-index:110;padding:16px">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:96vw;max-height:92vh">
+            <img src="${esc(state.imgLightbox)}" alt="Preview foto" style="max-width:94vw;max-height:78vh;border-radius:16px;object-fit:contain;box-shadow:0 12px 32px rgba(0,0,0,0.4)" />
+            <button type="button" id="img-lb-close" class="btn by" style="height:40px;padding:0 24px;font-size:14px">tutup</button>
+          </div>
+        </div>` : "";
+      app.innerHTML = screen + renderEditModal() + renderSetupModal() + lightboxHtml + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
+      applyAppleEmojis(app);
+      bindEvents();
+      if (state.view === "chat") renderChatFeed();
+    }
+
+    function findUserById(id, src) {
+      if (src === "search") return state.searchResults.find((u) => u.id === id);
+      if (src === "mutual") return state.mutualList.find((u) => u.id === id);
+      if (src === "inbox") { const r = state.inboxList.find((x) => x.partner && x.partner.id === id); return r ? r.partner : null; }
+      return DEMO_USERS.find((u) => u.id === id) || state.mutualList.find((u) => u.id === id);
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-authmode]").forEach((b) => {
+        b.addEventListener("click", () => { state.authMode = b.getAttribute("data-authmode"); state.authError = ""; render(); });
+      });
+
+      const ui = document.getElementById("usn-inp");
+      const pi = document.getElementById("pin-inp");
+      if (ui) ui.addEventListener("input", () => { state.usnInput = ui.value; });
+      if (pi) pi.addEventListener("input", () => { state.pinInput = pi.value; });
+
+      const authForm = document.getElementById("auth-form");
+      if (authForm) {
+        authForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const u = state.usnInput.trim().toLowerCase();
+          const p = state.pinInput;
+          if (state.demoMode) {
+            startDemoSession(u);
+            showToast("Masuk mode preview sebagai @" + state.user.usn);
+            return;
+          }
+          state.authBusy = true; state.authError = ""; render();
+          try {
+            const fn = state.authMode === "register" ? "eo_register" : "eo_login";
+            const res = await rpc(fn, { p_usn: u, p_pin: p });
+            safeSet("eom_msg_token", res.session_token);
+            state.sessionToken = res.session_token;
+            state.user = res.user;
+            state.view = "inbox";
+            await refreshInbox();
+          } catch (err) {
+            state.authError = err.message;
+          } finally {
+            state.authBusy = false;
+            render();
+          }
+        });
+      }
+
+      const notifBtn = document.getElementById("btn-notif-toggle");
+      if (notifBtn) notifBtn.addEventListener("click", requestNotifPermission);
+      const demoBtn = document.getElementById("btn-demo-enter");
+      if (demoBtn) demoBtn.addEventListener("click", () => startDemoSession("demo"));
+      const openSetupBtn = document.getElementById("btn-open-setup");
+      if (openSetupBtn) openSetupBtn.addEventListener("click", () => { state.setupModal = true; render(); });
+
+      document.querySelectorAll("[data-nav]").forEach((b) => {
+        b.addEventListener("click", () => {
+          stopRoomChannel();
+          const n = b.getAttribute("data-nav");
+          if (n === "myprofile") { openProfile(state.user, "inbox"); }
+          else { state.view = n; if (n === "inbox") refreshInbox(); else render(); }
+        });
+      });
+
+      document.querySelectorAll("[data-filter]").forEach((b) => {
+        b.addEventListener("click", () => { state.inboxFilter = b.getAttribute("data-filter"); render(); });
+      });
+
+      const sInp = document.getElementById("search-inp");
+      if (sInp) sInp.addEventListener("input", () => { state.searchQuery = sInp.value; if (!sInp.value.trim()) { state.searchResults = []; render(); } });
+      const sForm = document.getElementById("search-form");
+      if (sForm) sForm.addEventListener("submit", (e) => { e.preventDefault(); runUserSearch(state.searchQuery); });
+
+      document.querySelectorAll("[data-openprof]").forEach((b) => {
+        b.addEventListener("click", () => openProfile(findUserById(b.getAttribute("data-openprof"), b.getAttribute("data-src")), state.view));
+      });
+      document.querySelectorAll("[data-openchat]").forEach((b) => {
+        b.addEventListener("click", () => openChatWith(findUserById(b.getAttribute("data-openchat"), b.getAttribute("data-src"))));
+      });
+      document.querySelectorAll("[data-toggle-mut]").forEach((b) => {
+        b.addEventListener("click", () => toggleMutual(findUserById(b.getAttribute("data-toggle-mut"), "search")));
+      });
+
+      const pfBack = document.getElementById("pf-back");
+      if (pfBack) pfBack.addEventListener("click", () => { state.view = state.profileReturnView || "inbox"; render(); });
+      const pfEditTop = document.getElementById("pf-edit-top");
+      if (pfEditTop) pfEditTop.addEventListener("click", openEditProfile);
+      const actEditPf = document.getElementById("act-edit-pf");
+      if (actEditPf) actEditPf.addEventListener("click", openEditProfile);
+      const actOpenSetup = document.getElementById("act-open-setup");
+      if (actOpenSetup) actOpenSetup.addEventListener("click", () => { state.setupModal = true; render(); });
+      const actLogout = document.getElementById("act-logout");
+      if (actLogout) actLogout.addEventListener("click", () => {
+        stopRoomChannel();
+        stopInboxChannel();
+        state.unreadCount = 0;
+        updateDocTitle();
+        safeSet("eom_msg_token", "");
+        state.sessionToken = "";
+        state.user = null;
+        state.view = "auth";
+        render();
+      });
+
+      const actCopyLink = document.getElementById("act-copy-link");
+      if (actCopyLink) actCopyLink.addEventListener("click", () => copyText(actCopyLink.getAttribute("data-link"), "Link profil disalin!"));
+      const actCopyUsn = document.getElementById("act-copy-usn");
+      if (actCopyUsn) actCopyUsn.addEventListener("click", () => copyText(actCopyUsn.getAttribute("data-usn"), "Username disalin!"));
+
+      const actPfChat = document.getElementById("act-pf-chat");
+      if (actPfChat) actPfChat.addEventListener("click", () => openChatWith(state.profileTarget));
+      const actPfMut = document.getElementById("act-pf-mut");
+      if (actPfMut) actPfMut.addEventListener("click", () => toggleMutual(state.profileTarget));
+      const actPfMute = document.getElementById("act-pf-mute");
+      if (actPfMute) actPfMute.addEventListener("click", () => {
+        const id = state.profileTarget.id;
+        if (state.mutedIds.includes(id)) state.mutedIds = state.mutedIds.filter((x) => x !== id);
+        else state.mutedIds.push(id);
+        safeSet("eom_msg_muted", JSON.stringify(state.mutedIds));
+        showToast(state.mutedIds.includes(id) ? "Notifikasi dibisukan" : "Notifikasi aktif");
+        render();
+      });
+      const actPfMore = document.getElementById("act-pf-more");
+      if (actPfMore) actPfMore.addEventListener("click", () => { state.moreMenuOpen = true; render(); });
+      const pfMoreTop = document.getElementById("pf-more-top");
+      if (pfMoreTop) pfMoreTop.addEventListener("click", () => { state.moreMenuOpen = true; render(); });
+      const closeMore = document.getElementById("act-pf-closemore");
+      if (closeMore) closeMore.addEventListener("click", () => { state.moreMenuOpen = false; render(); });
+      const copy2 = document.getElementById("act-pf-copy2");
+      if (copy2) copy2.addEventListener("click", () => { copyText(copy2.getAttribute("data-link"), "Link profil disalin!"); state.moreMenuOpen = false; render(); });
+      const blkBtn = document.getElementById("act-pf-block");
+      if (blkBtn) blkBtn.addEventListener("click", async () => {
+        if (!state.demoMode && state.profileTarget) {
+          try { await rpc("eo_toggle_block", { p_token: state.sessionToken, p_target_id: state.profileTarget.id }); } catch {}
+        }
+        showToast("User diblokir");
+        state.moreMenuOpen = false;
+        state.view = "inbox";
+        render();
+      });
+
+      const chatBack = document.getElementById("chat-back");
+      if (chatBack) chatBack.addEventListener("click", () => { stopRoomChannel(); state.view = "inbox"; refreshInbox(); });
+      const chatOpenPf = document.getElementById("chat-open-pf");
+      if (chatOpenPf) chatOpenPf.addEventListener("click", () => openProfile(state.activePartner, "chat"));
+      const chatMore = document.getElementById("chat-more");
+      if (chatMore) chatMore.addEventListener("click", () => { state.chatMenuOpen = true; render(); });
+      const cmClose = document.getElementById("cm-close");
+      if (cmClose) cmClose.addEventListener("click", () => { state.chatMenuOpen = false; render(); });
+      const cmPf = document.getElementById("cm-view-pf");
+      if (cmPf) cmPf.addEventListener("click", () => { state.chatMenuOpen = false; openProfile(state.activePartner, "chat"); });
+      const cmMut = document.getElementById("cm-toggle-mut");
+      if (cmMut) cmMut.addEventListener("click", async () => { state.chatMenuOpen = false; await toggleMutual(state.activePartner); });
+
+      const cInp = document.getElementById("chat-inp");
+      if (cInp) {
+        cInp.addEventListener("input", () => {
+          state.msgInput = cInp.value;
+          if (state.roomChannel) {
+            state.roomChannel.send({ type: "broadcast", event: "typing", payload: { user_id: state.user?.id, typing: true } });
+            if (state.typingTimer) clearTimeout(state.typingTimer);
+            state.typingTimer = setTimeout(() => {
+              if (state.roomChannel) state.roomChannel.send({ type: "broadcast", event: "typing", payload: { user_id: state.user?.id, typing: false } });
+            }, 1500);
+          }
+        });
+      }
+      const cImg = document.getElementById("chat-img-inp");
+      if (cImg) cImg.addEventListener("change", async () => {
+        const f = cImg.files && cImg.files[0];
+        cImg.value = "";
+        if (f) await sendChatImage(f);
+      });
+      const lbClose = document.getElementById("img-lb-close");
+      if (lbClose) lbClose.addEventListener("click", () => { state.imgLightbox = null; render(); });
+      const lbBg = document.getElementById("img-lb-bg");
+      if (lbBg) lbBg.addEventListener("click", (e) => { if (e.target === lbBg) { state.imgLightbox = null; render(); } });
+      const cForm = document.getElementById("chat-form");
+      if (cForm) cForm.addEventListener("submit", (e) => { e.preventDefault(); sendChatMsg(); });
+
+      // Edit profile modal events
+      const editClose = document.getElementById("edit-close");
+      if (editClose) editClose.addEventListener("click", () => { state.editProfileModal = false; render(); });
+      const editForm = document.getElementById("edit-form");
+      if (editForm) {
+        const updateGradPreview = () => {
+          const pv = document.getElementById("edit-grad-preview");
+          const c1 = cleanHex(state.editDraft.bg_hex_1, "#6EB6E8");
+          const c2 = cleanHex(state.editDraft.bg_hex_2, "#95CFEF");
+          if (pv) pv.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 100%)`;
+        };
+        const c1p = document.getElementById("ed-c1-pick"), c1h = document.getElementById("ed-c1-hex");
+        const c2p = document.getElementById("ed-c2-pick"), c2h = document.getElementById("ed-c2-hex");
+        if (c1p && c1h) {
+          c1p.addEventListener("input", () => { state.editDraft.bg_hex_1 = c1p.value.toUpperCase(); c1h.value = c1p.value.toUpperCase(); updateGradPreview(); });
+          c1h.addEventListener("input", () => { state.editDraft.bg_hex_1 = c1h.value; if (/^#[0-9a-fA-F]{6}$/.test(c1h.value)) c1p.value = c1h.value; updateGradPreview(); });
+        }
+        if (c2p && c2h) {
+          c2p.addEventListener("input", () => { state.editDraft.bg_hex_2 = c2p.value.toUpperCase(); c2h.value = c2p.value.toUpperCase(); updateGradPreview(); });
+          c2h.addEventListener("input", () => { state.editDraft.bg_hex_2 = c2h.value; if (/^#[0-9a-fA-F]{6}$/.test(c2h.value)) c2p.value = c2h.value; updateGradPreview(); });
+        }
+        ["ed-name:display_name", "ed-status:status_text", "ed-bio:bio", "ed-music:music_note"].forEach((pair) => {
+          const [id, key] = pair.split(":");
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("input", () => { state.editDraft[key] = el.value; });
+        });
+        document.querySelectorAll("[data-epreset]").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.editDraft.avatar_type = "preset";
+            state.editDraft.avatar_value = b.getAttribute("data-epreset");
+            state.editDraft.avatar_bg = b.getAttribute("data-ebg");
+            state.editDraft.pendingFile = null;
+            render();
+          });
+        });
+        const avFile = document.getElementById("ed-av-file");
+        if (avFile) avFile.addEventListener("change", () => {
+          const f = avFile.files && avFile.files[0];
+          if (!f) return;
+          state.editDraft.pendingFile = f;
+          showToast("Foto siap disimpan: " + f.name);
+        });
+        editForm.addEventListener("submit", saveEditProfile);
+      }
+
+      // Setup modal events
+      const sClose = document.getElementById("setup-close");
+      if (sClose) sClose.addEventListener("click", () => { state.setupModal = false; render(); });
+      const sbU = document.getElementById("sb-url-inp"), sbK = document.getElementById("sb-key-inp");
+      if (sbU) sbU.addEventListener("input", () => { state.setupUrlInput = sbU.value; });
+      if (sbK) sbK.addEventListener("input", () => { state.setupKeyInput = sbK.value; });
+      const sReset = document.getElementById("setup-reset");
+      if (sReset) sReset.addEventListener("click", () => {
+        safeSet("eom_msg_sb_url", ""); safeSet("eom_msg_sb_key", ""); safeSet("eom_msg_token", "");
+        state.sbUrl = ""; state.sbKey = ""; state.setupUrlInput = ""; state.setupKeyInput = "";
+        state.supabase = null; state.demoMode = true; state.setupModal = false;
+        startDemoSession("demo");
+        showToast("Kembali ke mode demo preview");
+      });
+      const setupForm = document.getElementById("setup-form");
+      if (setupForm) setupForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.sbUrl = state.setupUrlInput.trim();
+        state.sbKey = state.setupKeyInput.trim();
+        safeSet("eom_msg_sb_url", state.sbUrl);
+        safeSet("eom_msg_sb_key", state.sbKey);
+        const ok = initSupabase();
+        state.setupModal = false;
+        if (ok) { state.user = null; state.view = "auth"; showToast("Terhubung ke Supabase baru!"); }
+        else showToast("URL/Key Supabase tidak valid");
+        render();
+      });
+    }
+
+    (async function boot() {
+      const ok = initSupabase();
+      if (ok && state.sessionToken) {
+        try {
+          const me = await rpc("eo_me", { p_token: state.sessionToken });
+          if (me) { state.user = me; state.view = "inbox"; await refreshInbox(); return; }
+        } catch {
+          safeSet("eom_msg_token", "");
+          state.sessionToken = "";
+        }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
