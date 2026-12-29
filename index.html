@@ -680,7 +680,10 @@
       imgSending: false,
 
       toast: "",
-      toastTimer: null
+      toastTimer: null,
+      notifBanner: null,
+      notifBannerTimer: null,
+      inboxPollId: null
     };
 
     function esc(s) {
@@ -875,6 +878,26 @@
       } catch {}
     }
 
+    function showInAppNotif(partner, roomId, text) {
+      if (state.notifBannerTimer) clearTimeout(state.notifBannerTimer);
+      state.notifBanner = { partner, roomId, text };
+      render();
+      state.notifBannerTimer = setTimeout(() => { state.notifBanner = null; render(); }, 4500);
+    }
+
+    function startInboxPoller() {
+      if (state.inboxPollId) clearInterval(state.inboxPollId);
+      state.inboxPollId = setInterval(() => {
+        if (!document.hidden && state.user && !state.demoMode && state.view !== "chat") {
+          refreshInbox(true);
+        }
+      }, 6000);
+    }
+
+    function stopInboxPoller() {
+      if (state.inboxPollId) { clearInterval(state.inboxPollId); state.inboxPollId = null; }
+    }
+
     function updateDocTitle() {
       document.title = state.unreadCount > 0 ? `(${state.unreadCount}) eomessage` : "eomessage";
     }
@@ -883,11 +906,18 @@
       if (!state.notifEnabled) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
       try {
-        const n = new Notification(title, { body, tag: "eom-" + (roomId || "msg"), silent: false });
-        n.onclick = () => {
-          try { window.focus(); } catch {}
-          n.close();
-        };
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.getRegistration().then((reg) => {
+            if (reg && reg.showNotification) {
+              reg.showNotification(title, { body, tag: "eom-" + (roomId || "msg"), icon: "/og-image.jpg" });
+            } else {
+              new Notification(title, { body, tag: "eom-" + (roomId || "msg"), icon: "/og-image.jpg" });
+            }
+          }).catch(() => {});
+          return;
+        }
+        const n = new Notification(title, { body, tag: "eom-" + (roomId || "msg"), icon: "/og-image.jpg" });
+        n.onclick = () => { try { window.focus(); } catch {} n.close(); };
       } catch {}
     }
 
@@ -982,7 +1012,7 @@
             playNotifSound();
             fireBrowserNotif(senderName, preview, m.room_id);
             if (!document.hidden && state.view !== "chat") {
-              showToast(`${senderName}: ${preview}`);
+              if (senderRow?.partner) showInAppNotif(senderRow.partner, m.room_id, preview); else showToast(`${senderName}: ${preview}`);
             }
           }
 
@@ -1046,15 +1076,46 @@
       }).filter((x) => x.last_message || x.partner.is_mutual);
     }
 
-    async function refreshInbox() {
+    async function refreshInbox(silent = false) {
       if (state.demoMode) { syncDemoLists(); render(); return; }
       try {
+        const prevMap = { ...(state.unreadByRoom || {}) };
         const rows = await rpc("eo_get_inbox", { p_token: state.sessionToken });
-        state.inboxList = Array.isArray(rows) ? rows : [];
-        const muts = await rpc("eo_get_mutuals", { p_token: state.sessionToken });
-        state.mutualList = Array.isArray(muts) ? muts : [];
+        const nextList = Array.isArray(rows) ? rows : [];
+        let changed = !silent || nextList.length !== state.inboxList.length;
+        const nextUnread = {};
+        let newestIncoming = null;
+
+        for (const r of nextList) {
+          const hasServerCount = typeof r.unread_count === "number";
+          const uc = hasServerCount ? r.unread_count : (Number(prevMap[r.room_id]) || 0);
+          if (uc > 0) nextUnread[r.room_id] = uc;
+          const prevRow = state.inboxList.find((x) => x.room_id === r.room_id);
+          if (!prevRow || prevRow.last_message !== r.last_message || prevRow.last_at !== r.last_at || (Number(prevMap[r.room_id]) || 0) !== uc) {
+            changed = true;
+          }
+          if (silent && uc > (Number(prevMap[r.room_id]) || 0) && r.partner && !state.mutedIds.includes(r.partner.id)) {
+            newestIncoming = r;
+          }
+        }
+
+        state.inboxList = nextList;
+        state.unreadByRoom = nextUnread;
+        saveUnreadMap();
+
+        if (!silent) {
+          const muts = await rpc("eo_get_mutuals", { p_token: state.sessionToken });
+          state.mutualList = Array.isArray(muts) ? muts : [];
+        }
         subscribeInboxNotifications();
-        render();
+        startInboxPoller();
+
+        if (newestIncoming) {
+          playNotifSound();
+          fireBrowserNotif(newestIncoming.partner.display_name || newestIncoming.partner.usn, newestIncoming.last_message || "Pesan baru", newestIncoming.room_id);
+          if (state.view !== "chat") showInAppNotif(newestIncoming.partner, newestIncoming.room_id, newestIncoming.last_message || "Pesan baru");
+        }
+        if (changed) render();
       } catch (err) {
         if (/unauthorized|expired/i.test(err.message)) {
           saveSessionToken("");
@@ -1135,7 +1196,10 @@
           const m = payload.new;
           if (m && !state.messages.some((x) => x.id === m.id)) {
             state.messages.push(m);
-            if (m.sender_id !== state.user.id) state.partnerTyping = false;
+            if (m.sender_id !== state.user.id) {
+              state.partnerTyping = false;
+              rpc("eo_mark_read", { p_token: state.sessionToken, p_room_id: roomId }).catch(() => {});
+            }
             renderChatFeed();
           }
         })
@@ -1629,11 +1693,11 @@
                       <button type="button" data-openprof="${esc(p.id)}" data-src="inbox" style="width:50px;height:50px;border-radius:50%;overflow:hidden;border:0;padding:0;flex:none;box-shadow:0 3px 8px rgba(0,0,0,0.08)">${renderAvatarInner(p, 50)}</button>
                       <button type="button" data-openchat="${esc(p.id)}" data-src="inbox" style="border:0;background:transparent;padding:0;text-align:left;flex:1;min-width:0">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                          <span style="font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.display_name || p.usn)}</span>
+                          <span style="font-weight:800;font-size:15px;color:${uc > 0 ? "#1E272E" : "var(--text-main)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.display_name || p.usn)}</span>
                           <span style="font-size:11px;font-weight:800;color:${uc > 0 ? "#D64560" : "var(--text-muted)"};flex:none">${row.last_at ? fmtTime(row.last_at) : ""}</span>
                         </div>
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px">
-                          <div style="font-size:12px;font-weight:${uc > 0 ? "800" : "700"};color:${uc > 0 ? "var(--text-main)" : "var(--text-muted)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(row.last_message || "@" + p.usn)}</div>
+                          <div style="font-size:12px;font-weight:${uc > 0 ? "800" : "700"};color:${uc > 0 ? "var(--text-main)" : "var(--text-muted)"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${row.last_sender_id && row.last_sender_id === state.user?.id ? `<span style="opacity:.65">kamu: </span>` : ""}${esc(row.last_message || "@" + p.usn)}</div>
                           ${uc > 0 ? `<span style="flex:none;background:#E85A71;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(232,90,113,0.4)">${uc > 99 ? "99+" : uc}</span>` : ""}
                         </div>
                       </button>
@@ -1919,7 +1983,14 @@
             <button type="button" id="img-lb-close" class="btn by" style="height:40px;padding:0 24px;font-size:14px">tutup</button>
           </div>
         </div>` : "";
-      app.innerHTML = screen + renderEditModal() + renderSetupModal() + lightboxHtml + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
+      app.innerHTML = screen + renderEditModal() + renderSetupModal() + lightboxHtml + (state.notifBanner ? `<button type="button" id="inapp-notif-btn" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:130;width:calc(100% - 24px);max-width:396px;border:0;border-radius:18px;background:#fff;box-shadow:0 12px 30px rgba(53,64,74,0.25), inset 0 0 0 2px #F5C8D7;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left">
+          <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none">${renderAvatarInner(state.notifBanner.partner, 40)}</div>
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:800;font-size:13px;color:#35404A">${esc(state.notifBanner.partner?.display_name || state.notifBanner.partner?.usn || "Pesan baru")}</div>
+            <div style="font-size:12px;font-weight:700;color:#5A6772;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(state.notifBanner.text)}</div>
+          </div>
+          <span style="background:#E85A71;color:#fff;font-size:10px;font-weight:800;padding:4px 9px;border-radius:999px;flex:none">balas</span>
+        </button>` : "") + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "");
       applyAppleEmojis(app);
       bindEvents();
       if (state.view === "chat") renderChatFeed();
@@ -1981,6 +2052,13 @@
       if (pubLog) pubLog.addEventListener("click", () => { state.authMode = "login"; state.authError = ""; state.view = "auth"; render(); });
       const notifBtn = document.getElementById("btn-notif-toggle");
       if (notifBtn) notifBtn.addEventListener("click", requestNotifPermission);
+      const nBanner = document.getElementById("inapp-notif-btn");
+      if (nBanner) nBanner.addEventListener("click", () => {
+        const target = state.notifBanner?.partner;
+        state.notifBanner = null;
+        if (state.notifBannerTimer) clearTimeout(state.notifBannerTimer);
+        if (target) openChatWith(target);
+      });
       const demoBtn = document.getElementById("btn-demo-enter");
       if (demoBtn) demoBtn.addEventListener("click", () => startDemoSession("demo"));
       const openSetupBtn = document.getElementById("btn-open-setup");
@@ -2028,6 +2106,7 @@
       if (actLogout) actLogout.addEventListener("click", () => {
         stopRoomChannel();
         stopInboxChannel();
+        stopInboxPoller();
         state.unreadByRoom = {};
         saveUnreadMap();
         saveSessionToken("");
